@@ -16,7 +16,7 @@ The mechanics this loop defers to:
 | PR review lifecycle | [draft-review.md](draft-review.md) and [Draft reviews](#draft-reviews) below |
 | Validation | `AGENTS.md` § Build and test and § Performance validation, and [Implement and ship](#implement-and-ship) below |
 
-Lock owner variable: `ASYNCSEMAPHORE_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID`).
+Lock owner variable: `ASYNCSEMAPHORE_AGENT_LOCK_OWNER_ID` (read by `scripts/AgentLocks.ps1` after `-OwnerId`, before `CODEX_THREAD_ID` and `CLAUDE_CODE_SESSION_ID`).
 
 ## Owner-reserved decisions
 
@@ -26,7 +26,7 @@ No issue is reserved for the owner beyond the `[human]` row in SKILL.md § Resol
 
 Never wait on an item. Pending CI, reviews, benchmark runs, reviewer replies, and bot comments all mean the same thing: leave the item and take another issue or PR. Do not run `gh pr checks --watch` or `gh run watch`. The pending result is usually ready when a later survey reaches that item again. Report a benchmark you started in the PR description when a later iteration finds the run finished. After a fix push, allow a bot review/CI cycle before considering merge in a later iteration. Use commentary while active.
 
-`scripts/Start-IssuePrLoop.ps1` ranks claimable issues by how many they block, then by fewest comments. It reads no `priority:*` or `ci` label, so the tier order in [pick-an-issue.md](pick-an-issue.md) applies only when you choose an issue yourself.
+The driver applies the priority tiers and within-tier order in [pick-an-issue.md](pick-an-issue.md).
 
 ## Draft reviews
 
