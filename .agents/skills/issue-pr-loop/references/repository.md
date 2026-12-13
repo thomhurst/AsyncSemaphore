@@ -1,5 +1,7 @@
 # AsyncSemaphore
 
+Under the PR lock run `pwsh scripts/Read-PrFeedback.ps1 -Pr <N>` for paginated review bodies, inline comments, PR conversation, thread state and the head. A failed read leaves inspection incomplete. Read every finding and apply this repository’s reviewer, evidence and disposition rules. A snapshot identifies feedback and conveys no approval.
+
 Read [AGENTS.md](../../../../AGENTS.md) for validation and performance evidence. Releaser copies must share at-most-once release state; never pool it. Preserve the `Semaphores` namespace and analyzer contracts. Select frameworks from the project files and use the documented TUnit commands.
 
 No Aspire AppHost. The queue's Redis lock container requires Docker; its namespace is `asyncsemaphore`.
