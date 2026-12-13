@@ -42,7 +42,12 @@ Claude Code Review and Codex must both approve the current head before promotion
 
 After promotion: reviewers that skip drafts may review once the PR is ready; handle their findings under [Review cycle](#review-cycle). When a finding or a CI failure on a ready PR needs a push, first return the PR to draft with `gh pr ready <N> --undo`, push the fix, and repeat the lifecycle for the new head. A push disarms auto-merge, so arm it again only after the new head is approved and ready.
 
-Automated review rounds (rework budget): count the Claude workflow's comments: `gh api --paginate "repos/{owner}/{repo}/issues/<N>/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | .id' | wc -l`.
+Automated review rounds (rework budget): every review and PR conversation comment from an automated reviewer: the Claude workflow (`github-actions[bot]`), Codex (`chatgpt-codex-connector[bot]`) or CodeRabbit (`coderabbitai[bot]`); each can post a round either way:
+
+```bash
+{ gh api --paginate "repos/{owner}/{repo}/pulls/<N>/reviews" --jq '.[] | select(.user.login | IN("github-actions[bot]", "chatgpt-codex-connector[bot]", "coderabbitai[bot]")) | .id'
+  gh api --paginate "repos/{owner}/{repo}/issues/<N>/comments" --jq '.[] | select(.user.login | IN("github-actions[bot]", "chatgpt-codex-connector[bot]", "coderabbitai[bot]")) | .id'; } | wc -l
+```
 
 Draft CI: `.github/workflows/dotnet.yml` skips every job on draft PR events before a runner is allocated. `ready_for_review` starts a run on the head, and `converted_to_draft` cancels a run that is still in progress. Pushes to `main` and manual dispatch behave as before.
 
