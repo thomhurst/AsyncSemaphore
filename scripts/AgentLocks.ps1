@@ -88,6 +88,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'WorktreeCleanup.ps1')
 
 # Store absolute paths so release works from any checkout of this repository.
 if ($Worktree) { $Worktree = [IO.Path]::GetFullPath($Worktree) }
@@ -113,11 +114,9 @@ function Get-WorktreeLockMarker {
     # worktree, so a marker counts only in the worktree it was written for.
     $owner = (git config --worktree --get agent.lockWorktree 2>$null)
     $top = (git rev-parse --show-toplevel 2>$null)
-    if (-not $owner -or -not $top -or (Get-MarkerPath $owner) -ne (Get-MarkerPath $top)) { return $null }
+    if (-not $owner -or -not $top -or -not (Test-SameFilesystemPath -Left $owner.Trim() -Right $top.Trim())) { return $null }
     return $marker.Trim()
 }
-
-function Get-MarkerPath([string]$Path) { return [IO.Path]::GetFullPath($Path.Trim()).TrimEnd('\', '/') }
 
 function Set-WorktreeLockMarker([string]$Path) {
     # Linked worktrees share --local config. Enable the extension in that common
@@ -127,14 +126,15 @@ function Set-WorktreeLockMarker([string]$Path) {
     $gitDirectory = git -C $Path rev-parse --path-format=absolute --git-dir 2>$null
     $commonDirectory = git -C $Path rev-parse --path-format=absolute --git-common-dir 2>$null
     $top = git -C $Path rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $top -or -not $gitDirectory -or $gitDirectory -eq $commonDirectory) {
+    if ($LASTEXITCODE -ne 0 -or -not $top -or -not $gitDirectory -or
+        (Test-SameFilesystemPath -Left $gitDirectory -Right $commonDirectory)) {
         [Console]::Error.WriteLine("not writing lock marker: $Path is not a linked worktree")
         return
     }
     git -C $Path config --local extensions.worktreeConfig true 2>$null | Out-Null
     if ($LASTEXITCODE -ne 0) { return }
     git -C $Path config --worktree agent.lockName $LockName 2>$null | Out-Null
-    git -C $Path config --worktree agent.lockWorktree (Get-MarkerPath $top) 2>$null | Out-Null
+    git -C $Path config --worktree agent.lockWorktree (Get-NormalizedFilesystemPath -Path $top.Trim()) 2>$null | Out-Null
 }
 
 function Resolve-OwnerIdentity([string]$Explicit) {
