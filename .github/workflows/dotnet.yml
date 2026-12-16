@@ -35,6 +35,10 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     environment: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Pull Requests' }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+      pull-requests: write # TUnit publishes its HTML report to the pull request
 
     steps:
       - uses: actions/checkout@v7.0.1
@@ -62,6 +66,7 @@ jobs:
         run: dotnet run -c Release
         working-directory: "AsyncSemaphore.Pipeline"
         env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           DOTNET_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Development' }}
           NuGet__ApiKey: ${{ steps.login.outputs.NUGET_API_KEY }}
           PULL_REQUEST_BRANCH: ${{ github.event.pull_request.head.ref }}
@@ -77,6 +82,7 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
+      pull-requests: write # TUnit publishes its HTML report to the pull request
 
     strategy:
       fail-fast: false
@@ -95,8 +101,12 @@ jobs:
             9.0.x
             10.0.x
       - name: Unit tests (net8.0, net9.0, net10.0 builds)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet test --project AsyncSemaphore.UnitTests -c Release --max-parallel-test-modules 1
       - name: Unit tests (netstandard2.0 build)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: dotnet test --project AsyncSemaphore.UnitTests.NetStandard -c Release
 
   # The one check branch protection requires, and so the one armed auto-merge waits for. Every CI
